@@ -1,10 +1,11 @@
-import type { Constellation, types } from "@constl/ipa";
+import type { Constellation } from "@constl/ipa";
 
 import type { மொழிபெயர்ப்பு_அகராதி_வகை } from "./வகைகள்.js";
 
 import { கிளிமூக்கு } from "./கிளிமூக்கு.js";
 import { கிளிமூக்கு_மூல்_கூட்ட_அடையாளம் } from "./மாறிலிகள்.js";
-import { suivreDeFonctionListe } from "@constl/utils-ipa";
+import { ignorerNonDéfinis, suivreDeFonctionListe } from "@constl/utils-ipa";
+import type { Oublier, Suivi } from "@constl/interface";
 
 export class கணக்கு {
   _விண்மீன்?: Constellation;
@@ -57,48 +58,57 @@ export class கணக்கு {
     });
   }
 
-  async என்_திட்டங்களைக்_கேள்ளு({
-    செ,
-  }: {
-    செ: types.schémaFonctionSuivi<string[]>;
-  }): Promise<types.schémaRetourFonctionRechercheParN> {
-    return await this.விண்மீன்.nuées.rechercherNuéesDéscendantes({
-      idNuée: this.மூல்_கூட்டம்_அடையாளம்,
+  async என்_திட்டங்களைக்_கேள்ளு({ செ }: { செ: Suivi<string[]> }): Promise<Oublier> {
+    return await suivreDeFonctionListe({
+      fListe: async ({ fSuivreRacine }: { fSuivreRacine: Suivi<string[]> }) =>
+        await this.விண்மீன்.nuées.suivreNuées({
+          f: ignorerNonDéfinis(fSuivreRacine),
+        }),
+      fBranche: async ({
+        fSuivreBranche,
+        id: idNuée,
+      }: {
+        fSuivreBranche: Suivi<string | undefined>;
+        id: string;
+      }) => {
+        return await this.விண்மீன்.nuées.suivreAscendants({
+          idNuée,
+          f: (பேற்றோர்கள்) =>
+            fSuivreBranche(
+              பேற்றோர்கள்.includes(this.மூல்_கூட்டம்_அடையாளம்) ? idNuée : undefined,
+            ),
+        });
+      },
       f: செ,
-      toutLeRéseau: false,
     });
   }
 
   async நான்_பங்களிக்கும்_திட்டங்களை_கேள்ளு({
     செ,
   }: {
-    செ: types.schémaFonctionSuivi<string[]>;
-  }): Promise<types.schémaFonctionOublier> {
+    செ: Suivi<string[]>;
+  }): Promise<Oublier> {
     return await suivreDeFonctionListe({
-      fListe: async ({
-        fSuivreRacine,
-      }: {
-        fSuivreRacine: types.schémaFonctionSuivi<string[]>;
-      }) => {
+      fListe: async ({ fSuivreRacine }: { fSuivreRacine: Suivi<string[]> }) => {
         return await this.விண்மீன்.bds.suivreBds({
-          f: fSuivreRacine,
+          f: (தரவுத்தளங்கள்) => fSuivreRacine(தரவுத்தளங்கள் || []),
         });
       },
       fBranche: async ({
-        id: idBd,
+        id: தரவுத்தள_அடையாளம்,
         fSuivreBranche: fSuivreBrancheBds,
       }: {
         id: string;
-        fSuivreBranche: types.schémaFonctionSuivi<string[]>;
+        fSuivreBranche: Suivi<string[]>;
       }) => {
         return await suivreDeFonctionListe({
           fListe: async ({
             fSuivreRacine,
           }: {
-            fSuivreRacine: types.schémaFonctionSuivi<string[]>;
+            fSuivreRacine: Suivi<string[]>;
           }) => {
-            return await this.விண்மீன்.bds.suivreNuéesBd({
-              idBd,
+            return await this.விண்மீன்.bds.suivreNuées({
+              idBd: தரவுத்தள_அடையாளம்,
               f: fSuivreRacine,
             });
           },
@@ -107,20 +117,21 @@ export class கணக்கு {
             fSuivreBranche,
           }: {
             id: string;
-            fSuivreBranche: types.schémaFonctionSuivi<string | undefined>;
+            fSuivreBranche: Suivi<string | undefined>;
           }) => {
-            return await this.விண்மீன்.nuées.suivreNuéesParents({
+            return await this.விண்மீன்.nuées.suivreAscendants({
               idNuée,
-              f: async (parents) =>
+              f: async (பேற்றோர்கள்) => {
                 await fSuivreBranche(
-                  parents.includes(this.மூல்_கூட்டம்_அடையாளம்)
+                  பேற்றோர்கள்.includes(this.மூல்_கூட்டம்_அடையாளம்)
                     ? idNuée
                     : undefined,
-                ),
+                );
+              },
             });
           },
-          f: (idsNuées: (string | undefined)[]) =>
-            fSuivreBrancheBds(idsNuées.filter((x) => !!x) as string[]),
+          f: (அடையாளங்கள்: (string | undefined)[]) =>
+            fSuivreBrancheBds(அடையாளங்கள்.filter((x) => !!x) as string[]),
         });
       },
       f: செ,
