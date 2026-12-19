@@ -45,7 +45,7 @@
     "process": "^0.11.10",
     "rimraf": "^6.0.1",
     "ts-patch": "^4.0.0",
-    "typescript": "6",
+    "typescript": "7",
     "typescript-eslint": "^8.32.1",
     "typescript-transform-paths": "^4.0.0"
   }
